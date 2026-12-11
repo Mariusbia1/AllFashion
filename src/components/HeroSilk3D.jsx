@@ -255,9 +255,9 @@ export default function HeroSilk3D() {
       frameId = window.requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      uniforms.uTime.value = elapsed;
-      uniforms.uMouse.value.lerp(targetMouse, 0.055);
-      uniforms.uHover.value += (targetHover - uniforms.uHover.value) * 0.04;
+      uniforms.uTime.value = elapsed * 0.42;
+      uniforms.uMouse.value.lerp(targetMouse, 0.035);
+      uniforms.uHover.value += (targetHover - uniforms.uHover.value) * 0.03;
 
       // Subtile parallaxe 3D de la caméra suivant le curseur
       camera.position.x += (uniforms.uMouse.value.x * 0.25 - camera.position.x) * 0.04;

@@ -2,7 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Scissors, Sparkles, ShieldCheck, Clock, Star, MessageCircle } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import HeroBoutique3D from '../components/HeroBoutique3D';
+import HeroSilk3D from '../components/HeroSilk3D';
+import HeroShowcase3D from '../components/HeroShowcase3D';
 import { CATEGORIES, TESTIMONIALS, STYLIST_WHATSAPP_NUMBER } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
@@ -43,7 +44,7 @@ export default function Home() {
     <div style={{ backgroundColor: '#FFFFFF', color: '#000000', overflowX: 'hidden' }}>
 
       {/* =========================================================================
-          1. HERO HEADER FULL-SCREEN : VISITE 3D IMMERSIVE DE LA BOUTIQUE (THREE.JS)
+          1. HERO ÉDITORIAL HAUTE COUTURE : TEXTE À GAUCHE + VITRINE 3D À DROITE
           ========================================================================= */}
       <section style={{
         position: 'relative',
@@ -53,119 +54,128 @@ export default function Home() {
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        backgroundColor: '#050505',
+        backgroundColor: '#060608',
         color: '#FFFFFF'
       }}>
-        {/* SHOWROOM 3D INTERACTIF : ON ENTRE DANS LA BOUTIQUE ET ON PARCOURT LES TENUES EXPOSÉES */}
-        <HeroBoutique3D items={displayRealisations} />
+        {/* FOND SOIE NOIRE 3D SUBTIL ET LENT */}
+        <HeroSilk3D />
 
-        {/* OVERLAY RADIAL CINÉMATOGRAPHIQUE : CENTRE CALME POUR LA LISIBILITÉ DU TEXTE, CÔTÉS OUVERTS SUR LES CRÉATIONS */}
+        {/* VOILE SUBTIL POUR CONTRASTE ET PROFONDEUR */}
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse 56% 62% at 50% 52%, rgba(5, 5, 7, 0.72) 0%, rgba(5, 5, 7, 0.32) 62%, rgba(5, 5, 7, 0.18) 100%)',
+          background: 'linear-gradient(90deg, rgba(5, 5, 7, 0.82) 0%, rgba(5, 5, 7, 0.56) 50%, rgba(5, 5, 7, 0.36) 100%)',
           pointerEvents: 'none',
           zIndex: 2
         }} />
 
-        {/* CONTENU DU HERO ANIMÉ VIA AOS */}
-        <div className="editorial-container" style={{
-          position: 'relative',
-          zIndex: 10,
-          width: '100%',
-          paddingBottom: '4.5rem',
-          paddingTop: '5.5rem',
-          textAlign: 'center',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center'
-        }}>
-          <span
-            data-aos="fade-down"
-            data-aos-delay="100"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 'clamp(0.72rem, 1.2vw, 0.85rem)',
-              letterSpacing: '0.3em',
-              textTransform: 'uppercase',
-              color: '#E0E0E0',
-              display: 'block',
-              marginBottom: '1.2rem',
-              fontWeight: 600
-            }}
-          >
-            PRÊT-À-PORTER & SUR-MESURE
-          </span>
-
-          <h1
-            data-aos="fade-up"
-            data-aos-delay="200"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(2.3rem, 6.5vw, 5.8rem)',
-              lineHeight: 1.05,
-              fontWeight: 400,
-              letterSpacing: '-0.02em',
-              marginBottom: '1.5rem',
-              color: '#FFFFFF',
-              maxWidth: '960px'
-            }}
-          >
-            Votre Style, Sur-Mesure.<br />
-            Créé Rien Que Pour Vous.
-          </h1>
-
-          <p
-            data-aos="fade-up"
-            data-aos-delay="300"
-            style={{
-              fontSize: 'clamp(1rem, 1.8vw, 1.2rem)',
-              color: '#E5E5E5',
-              lineHeight: 1.6,
-              marginBottom: '2.8rem',
-              maxWidth: '620px'
-            }}
-          >
-            Des vêtements élégants en prêt-à-porter ou sur-mesure. Le styliste se déplace directement chez vous ou à votre bureau à Cotonou pour vos mesures.
-          </p>
-
-          <div
-            data-aos="fade-up"
-            data-aos-delay="400"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '1.2rem', justifyContent: 'center' }}
-          >
-            <Link
-              to="/boutique"
-              className="btn-stylist-inverse"
+        {/* LAYOUT ÉDITORIAL 2 COLONNES : LISIBILITÉ PARFAITE + GALERIE 3D SANS DÉFORMATION */}
+        <div
+          className="editorial-container"
+          style={{
+            position: 'relative',
+            zIndex: 10,
+            width: '100%',
+            paddingTop: 'clamp(3rem, 5vw, 4.5rem)',
+            paddingBottom: 'clamp(3rem, 5vw, 4.5rem)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gap: 'clamp(2rem, 5vw, 4rem)',
+            alignItems: 'center'
+          }}
+        >
+          {/* COLONNE GAUCHE : IDENTITÉ MAISON ALLFASHION & APPELS À L'ACTION */}
+          <div style={{ textAlign: 'left', maxWidth: '600px' }}>
+            <span
+              data-aos="fade-down"
+              data-aos-delay="100"
               style={{
-                padding: '1.05rem 2.4rem',
-                fontSize: '0.8rem',
-                backgroundColor: '#FFFFFF',
-                color: '#000000',
-                border: '1px solid #FFFFFF'
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'clamp(0.7rem, 1.1vw, 0.8rem)',
+                letterSpacing: '0.28em',
+                textTransform: 'uppercase',
+                color: '#D4C19C',
+                display: 'block',
+                marginBottom: '1.2rem',
+                fontWeight: 600
               }}
             >
-              <span>VOIR LA BOUTIQUE</span>
-              <ArrowRight size={15} />
-            </Link>
+              ALLFASHION — MAISON DE COUTURE • COTONOU
+            </span>
 
-            <Link
-              to="/sur-mesure"
-              className="btn-stylist-outline"
+            <h1
+              data-aos="fade-up"
+              data-aos-delay="200"
               style={{
-                padding: '1.05rem 2.4rem',
-                fontSize: '0.8rem',
-                color: '#FFFFFF',
-                borderColor: '#FFFFFF',
-                backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                backdropFilter: 'blur(4px)'
+                fontFamily: 'var(--font-serif)',
+                fontSize: 'clamp(2.3rem, 4.6vw, 4.4rem)',
+                lineHeight: 1.08,
+                fontWeight: 400,
+                letterSpacing: '-0.02em',
+                marginBottom: '1.4rem',
+                color: '#FFFFFF'
               }}
             >
-              <span>PRENDRE RENDEZ-VOUS</span>
-            </Link>
+              Votre Style, Sur-Mesure.<br />
+              Créé Rien Que Pour Vous.
+            </h1>
+
+            <p
+              data-aos="fade-up"
+              data-aos-delay="300"
+              style={{
+                fontSize: 'clamp(0.98rem, 1.4vw, 1.12rem)',
+                color: '#D8D8D8',
+                lineHeight: 1.65,
+                marginBottom: '2.4rem',
+                maxWidth: '520px'
+              }}
+            >
+              Des vêtements élégants en prêt-à-porter ou sur-mesure. Le styliste se déplace directement chez vous ou à votre bureau à Cotonou pour vos mesures.
+            </p>
+
+            <div
+              data-aos="fade-up"
+              data-aos-delay="400"
+              style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'flex-start' }}
+            >
+              <Link
+                to="/boutique"
+                className="btn-stylist-inverse"
+                style={{
+                  padding: '1rem 2.2rem',
+                  fontSize: '0.78rem',
+                  backgroundColor: '#FFFFFF',
+                  color: '#000000',
+                  border: '1px solid #FFFFFF'
+                }}
+              >
+                <span>VOIR LA BOUTIQUE</span>
+                <ArrowRight size={15} />
+              </Link>
+
+              <Link
+                to="/sur-mesure"
+                className="btn-stylist-outline"
+                style={{
+                  padding: '1rem 2.2rem',
+                  fontSize: '0.78rem',
+                  color: '#FFFFFF',
+                  borderColor: 'rgba(255, 255, 255, 0.7)',
+                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
+                  backdropFilter: 'blur(4px)'
+                }}
+              >
+                <span>PRENDRE RENDEZ-VOUS</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* COLONNE DROITE : VITRINE 3D ROTATIVE LENTE DES CRÉATIONS (RATIO NATIF RESPECTÉ) */}
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+            <HeroShowcase3D items={displayRealisations} />
           </div>
         </div>
-
       </section>
 
       {/* =========================================================================
