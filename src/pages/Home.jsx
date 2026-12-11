@@ -59,11 +59,11 @@ export default function Home() {
         {/* SHOWROOM 3D INTERACTIF : ON ENTRE DANS LA BOUTIQUE ET ON PARCOURT LES TENUES EXPOSÉES */}
         <HeroBoutique3D items={displayRealisations} />
 
-        {/* OVERLAY RADIAL SUBTIL POUR GARANTIR LA LISIBILITÉ DU TEXTE AU CENTRE */}
+        {/* OVERLAY RADIAL CINÉMATOGRAPHIQUE : CENTRE CALME POUR LA LISIBILITÉ DU TEXTE, CÔTÉS OUVERTS SUR LES CRÉATIONS */}
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse at center, rgba(6, 6, 8, 0.54) 0%, rgba(6, 6, 8, 0.22) 52%, rgba(6, 6, 8, 0.52) 100%)',
+          background: 'radial-gradient(ellipse 56% 62% at 50% 52%, rgba(5, 5, 7, 0.72) 0%, rgba(5, 5, 7, 0.32) 62%, rgba(5, 5, 7, 0.18) 100%)',
           pointerEvents: 'none',
           zIndex: 2
         }} />
@@ -73,8 +73,8 @@ export default function Home() {
           position: 'relative',
           zIndex: 10,
           width: '100%',
-          paddingBottom: '4rem',
-          paddingTop: '4rem',
+          paddingBottom: '4.5rem',
+          paddingTop: '5.5rem',
           textAlign: 'center',
           display: 'flex',
           flexDirection: 'column',
