@@ -63,7 +63,7 @@ export default function Home() {
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse at center, rgba(5, 5, 5, 0.62) 0%, rgba(5, 5, 5, 0.28) 55%, rgba(5, 5, 5, 0.58) 100%)',
+          background: 'radial-gradient(ellipse at center, rgba(6, 6, 8, 0.54) 0%, rgba(6, 6, 8, 0.22) 52%, rgba(6, 6, 8, 0.52) 100%)',
           pointerEvents: 'none',
           zIndex: 2
         }} />
