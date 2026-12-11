@@ -166,23 +166,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Indicateur interactif Showroom 3D */}
-        <div style={{
-          position: 'absolute',
-          bottom: '1.6rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          fontFamily: 'var(--font-mono)',
-          fontSize: '0.66rem',
-          letterSpacing: '0.24em',
-          textTransform: 'uppercase',
-          color: 'rgba(255, 255, 255, 0.72)',
-          whiteSpace: 'nowrap',
-          pointerEvents: 'none',
-          zIndex: 10
-        }}>
-          BOUGEZ LE CURSEUR POUR PARCOURIR LA BOUTIQUE
-        </div>
       </section>
 
       {/* =========================================================================

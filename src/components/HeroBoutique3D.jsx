@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 const DEFAULT_SHOWROOM_ITEMS = [
@@ -14,21 +14,23 @@ const DEFAULT_SHOWROOM_ITEMS = [
   { image: '/images/look-imprime-1.jpg', title: 'PIÈCE SIGNATURE', tag: 'CRÉATEUR' }
 ];
 
-/**
- * Génère la texture HD de l'enseigne monumentale "ALLFASHION" (style maison de luxe)
- */
+const CHAPTERS = [
+  { id: 0, code: '01', label: 'ENTRÉE', progress: 0.0 },
+  { id: 1, code: '02', label: 'GALERIE', progress: 0.24 },
+  { id: 2, code: '03', label: 'PODIUM 360°', progress: 0.56 },
+  { id: 3, code: '04', label: 'PANORAMA', progress: 0.84 }
+];
+
 function createFacadeSignTexture(maxAnisotropy) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
 
-  // Fond noir mat architectural
   ctx.fillStyle = '#09090b';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Double filet champagne/or très fin
-  ctx.strokeStyle = 'rgba(212, 193, 156, 0.55)';
+  ctx.strokeStyle = 'rgba(212, 193, 156, 0.6)';
   ctx.lineWidth = 3;
   ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
@@ -36,7 +38,6 @@ function createFacadeSignTexture(maxAnisotropy) {
   ctx.lineWidth = 1;
   ctx.strokeRect(38, 38, canvas.width - 76, canvas.height - 76);
 
-  // Halo lumineux subtil derrière le nom de la maison
   const glow = ctx.createRadialGradient(
     canvas.width / 2,
     canvas.height * 0.46,
@@ -45,21 +46,19 @@ function createFacadeSignTexture(maxAnisotropy) {
     canvas.height * 0.46,
     680
   );
-  glow.addColorStop(0, 'rgba(255, 248, 235, 0.16)');
+  glow.addColorStop(0, 'rgba(255, 248, 235, 0.18)');
   glow.addColorStop(1, 'rgba(255, 248, 235, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Nom de la marque "ALLFASHION" en sérif luxe espacé
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(255, 244, 224, 0.45)';
+  ctx.shadowColor = 'rgba(255, 244, 224, 0.5)';
   ctx.shadowBlur = 24;
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '400 132px "Playfair Display", Georgia, "Times New Roman", serif';
   ctx.fillText('A L L F A S H I O N', canvas.width / 2, canvas.height * 0.46);
 
-  // Sous-titre maison de couture
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#D4C19C';
   ctx.font = '500 28px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
@@ -71,9 +70,6 @@ function createFacadeSignTexture(maxAnisotropy) {
   return tex;
 }
 
-/**
- * Génère une texture procédurale élégante de marbre noir veiné pour le sol
- */
 function createMarbleFloorTexture(maxAnisotropy) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -83,7 +79,6 @@ function createMarbleFloorTexture(maxAnisotropy) {
   ctx.fillStyle = '#08080a';
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // Nuages de profondeur marbre sombre
   for (let i = 0; i < 45; i++) {
     const x = Math.random() * 1024;
     const y = Math.random() * 1024;
@@ -95,7 +90,6 @@ function createMarbleFloorTexture(maxAnisotropy) {
     ctx.fillRect(0, 0, 1024, 1024);
   }
 
-  // Fines veines de marbre gris/champagne
   for (let v = 0; v < 22; v++) {
     ctx.beginPath();
     let x = Math.random() * 1024;
@@ -107,13 +101,12 @@ function createMarbleFloorTexture(maxAnisotropy) {
       ctx.lineTo(x, y);
     }
     ctx.strokeStyle = v % 4 === 0
-      ? 'rgba(212, 193, 156, 0.075)'
+      ? 'rgba(212, 193, 156, 0.08)'
       : 'rgba(255, 255, 255, 0.05)';
     ctx.lineWidth = 0.7 + Math.random() * 1.4;
     ctx.stroke();
   }
 
-  // Jointures de grandes dalles architecturales
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
   ctx.lineWidth = 2;
   ctx.strokeRect(0, 0, 512, 512);
@@ -124,15 +117,12 @@ function createMarbleFloorTexture(maxAnisotropy) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(5, 22);
+  tex.repeat.set(7, 14);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, maxAnisotropy);
   return tex;
 }
 
-/**
- * Génère un cartel élégant de musée/boutique sous chaque pièce exposée
- */
 function createPlaqueTexture(index, title, tag, maxAnisotropy) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -170,6 +160,9 @@ function createPlaqueTexture(index, title, tag, maxAnisotropy) {
 
 export default function HeroBoutique3D({ items = [] }) {
   const containerRef = useRef(null);
+  const jumpTargetRef = useRef(null);
+  const [activeChapter, setActiveChapter] = useState(0);
+
   const itemsKey = (items || [])
     .map((it) => `${it?.image || (it?.images && it.images[0]) || ''}::${it?.title || ''}`)
     .filter(Boolean)
@@ -200,7 +193,7 @@ export default function HeroBoutique3D({ items = [] }) {
     renderer.setClearColor(0x060608, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.14;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.display = 'block';
@@ -208,64 +201,62 @@ export default function HeroBoutique3D({ items = [] }) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x060608);
-    scene.fog = new THREE.FogExp2(0x060608, 0.033);
+    scene.fog = new THREE.FogExp2(0x060608, 0.026);
 
     const baseFov = isMobile ? 56 : 46;
-    const camera = new THREE.PerspectiveCamera(baseFov, width / height, 0.1, 110);
-    // Départ juste devant la façade monumentale de la boutique
-    camera.position.set(0, 1.8, 12.5);
+    const camera = new THREE.PerspectiveCamera(baseFov, width / height, 0.1, 120);
 
-    // Éclairage architectural de grande maison (chaud + neutre galerie)
+    // Lumières de la boutique
     const ambientLight = new THREE.AmbientLight(0xf6f2ea, 0.72);
     scene.add(ambientLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.45);
-    keyLight.position.set(0, 12, 14);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+    keyLight.position.set(2, 14, 10);
     scene.add(keyLight);
 
-    const entranceSpot = new THREE.PointLight(0xffe8c8, 26, 26, 1.5);
-    entranceSpot.position.set(0, 5.4, 8.2);
+    const entranceSpot = new THREE.PointLight(0xffe8c8, 28, 28, 1.5);
+    entranceSpot.position.set(0, 5.6, 13.5);
     scene.add(entranceSpot);
 
-    const galleryLightLeft = new THREE.PointLight(0xfff3de, 22, 34, 1.5);
-    galleryLightLeft.position.set(-4.5, 4.6, -4);
-    scene.add(galleryLightLeft);
+    const rotundaSpot = new THREE.PointLight(0xfff0d4, 42, 34, 1.4);
+    rotundaSpot.position.set(0, 6.8, -22);
+    scene.add(rotundaSpot);
 
-    const galleryLightRight = new THREE.PointLight(0xeef2f7, 22, 34, 1.5);
-    galleryLightRight.position.set(4.5, 4.6, -12);
-    scene.add(galleryLightRight);
+    // Projecteur dynamique qui suit la caméra pour sublimer chaque vêtement visité
+    const followerSpot = new THREE.PointLight(0xffffff, 18, 22, 1.5);
+    scene.add(followerSpot);
 
     const disposables = [];
     const texturesToDispose = [];
 
-    // Matériaux nobles (marbre, pierre sombre, laiton champagne brossé, verre fumé)
+    // Matériaux haute couture
     const marbleTex = createMarbleFloorTexture(maxAniso);
     texturesToDispose.push(marbleTex);
 
     const floorMat = new THREE.MeshStandardMaterial({
       map: marbleTex,
-      roughness: 0.22,
+      roughness: 0.2,
       metalness: 0.45
     });
     const obsidianStoneMat = new THREE.MeshStandardMaterial({
       color: 0x0d0d10,
-      roughness: 0.52,
+      roughness: 0.5,
       metalness: 0.25
     });
     const darkMetalMat = new THREE.MeshStandardMaterial({
       color: 0x18181c,
-      roughness: 0.32,
-      metalness: 0.85
+      roughness: 0.3,
+      metalness: 0.86
     });
     const champagneBrassMat = new THREE.MeshStandardMaterial({
       color: 0xd4c19c,
-      roughness: 0.28,
-      metalness: 0.92
+      roughness: 0.26,
+      metalness: 0.94
     });
     const warmLightMat = new THREE.MeshBasicMaterial({
       color: 0xfff3dd,
       transparent: true,
-      opacity: 0.78
+      opacity: 0.82
     });
     const matPassePartout = new THREE.MeshStandardMaterial({
       color: 0xf4f1ea,
@@ -280,6 +271,13 @@ export default function HeroBoutique3D({ items = [] }) {
       transparent: true,
       opacity: 0.42
     });
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0d4,
+      transparent: true,
+      opacity: 0.045,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
 
     disposables.push(
       floorMat,
@@ -288,73 +286,68 @@ export default function HeroBoutique3D({ items = [] }) {
       champagneBrassMat,
       warmLightMat,
       matPassePartout,
-      glassDoorMat
+      glassDoorMat,
+      beamMat
     );
 
-    // Sol en marbre noir veiné + fines bordures laiton de l'allée royale
-    const floorGeo = new THREE.PlaneGeometry(36, 170);
+    // Sol en marbre noir veiné couvrant entrée + galerie + rotonde
+    const floorGeo = new THREE.PlaneGeometry(54, 96);
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, 0, -50);
+    floorMesh.position.set(0, 0, -14);
     scene.add(floorMesh);
 
-    const brassLineGeo = new THREE.PlaneGeometry(0.028, 170);
-    [-2.45, 2.45].forEach((xPos) => {
+    const brassLineGeo = new THREE.PlaneGeometry(0.03, 28);
+    [-2.5, 2.5].forEach((xPos) => {
       const line = new THREE.Mesh(brassLineGeo, champagneBrassMat);
       line.rotation.x = -Math.PI / 2;
-      line.position.set(xPos, 0.006, -50);
+      line.position.set(xPos, 0.006, 1);
       scene.add(line);
     });
     disposables.push(floorGeo, brassLineGeo);
 
     // =========================================================================
-    // FAÇADE MONUMENTALE D'ENTRÉE DE LA BOUTIQUE "ALLFASHION" + PORTES VITRÉES
+    // 1. FAÇADE MONUMENTALE "ALLFASHION" + PORTES VITRÉES COULISSANTES (z = 11)
     // =========================================================================
     const entranceGroup = new THREE.Group();
-    entranceGroup.position.set(0, 0, 5.2);
+    entranceGroup.position.set(0, 0, 11);
 
-    // Colonnes architecturales en pierre noire encadrant l'entrée
-    const facadePillarGeo = new THREE.BoxGeometry(1.3, 6.4, 0.85);
-    [-4.1, 4.1].forEach((x) => {
+    const facadePillarGeo = new THREE.BoxGeometry(1.35, 6.6, 0.85);
+    [-4.2, 4.2].forEach((x) => {
       const col = new THREE.Mesh(facadePillarGeo, obsidianStoneMat);
-      col.position.set(x, 3.2, 0);
+      col.position.set(x, 3.3, 0);
       entranceGroup.add(col);
 
-      // Filet vertical en laiton sur chaque colonne
-      const trimGeo = new THREE.BoxGeometry(0.04, 6.2, 0.88);
+      const trimGeo = new THREE.BoxGeometry(0.045, 6.4, 0.88);
       const trim = new THREE.Mesh(trimGeo, champagneBrassMat);
-      trim.position.set(x > 0 ? x - 0.65 : x + 0.65, 3.1, 0);
+      trim.position.set(x > 0 ? x - 0.68 : x + 0.68, 3.2, 0);
       entranceGroup.add(trim);
       disposables.push(trimGeo);
     });
 
-    // Fronton supérieur monumental
-    const lintelGeo = new THREE.BoxGeometry(9.6, 1.85, 0.9);
+    const lintelGeo = new THREE.BoxGeometry(9.8, 1.9, 0.9);
     const lintel = new THREE.Mesh(lintelGeo, obsidianStoneMat);
-    lintel.position.set(0, 5.45, 0);
+    lintel.position.set(0, 5.6, 0);
     entranceGroup.add(lintel);
 
-    // Enseigne lumineuse "ALLFASHION — MAISON DE COUTURE"
     const signTex = createFacadeSignTexture(maxAniso);
     texturesToDispose.push(signTex);
     const signMat = new THREE.MeshBasicMaterial({ map: signTex });
-    const signGeo = new THREE.PlaneGeometry(6.8, 1.7);
+    const signGeo = new THREE.PlaneGeometry(7.0, 1.75);
     const signMesh = new THREE.Mesh(signGeo, signMat);
-    signMesh.position.set(0, 5.45, 0.465);
+    signMesh.position.set(0, 5.6, 0.465);
     entranceGroup.add(signMesh);
 
-    // Ligne lumineuse chaude sous le fronton (éclairage de seuil)
-    const thresholdGlowGeo = new THREE.BoxGeometry(6.8, 0.035, 0.08);
+    const thresholdGlowGeo = new THREE.BoxGeometry(7.0, 0.04, 0.08);
     const thresholdGlow = new THREE.Mesh(thresholdGlowGeo, warmLightMat);
-    thresholdGlow.position.set(0, 4.5, 0.42);
+    thresholdGlow.position.set(0, 4.62, 0.42);
     entranceGroup.add(thresholdGlow);
 
-    // Deux grandes portes vitrées coulissantes avec poignées champagne
-    const doorWidth = 3.4;
-    const doorHeight = 4.48;
+    const doorWidth = 3.48;
+    const doorHeight = 4.6;
     const doorGeo = new THREE.BoxGeometry(doorWidth, doorHeight, 0.05);
     const doorFrameVertGeo = new THREE.BoxGeometry(0.055, doorHeight, 0.07);
-    const doorHandleGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.45, 12);
+    const doorHandleGeo = new THREE.CylinderGeometry(0.022, 0.022, 1.48, 12);
 
     const createGlassDoor = (side) => {
       const door = new THREE.Group();
@@ -377,8 +370,8 @@ export default function HeroBoutique3D({ items = [] }) {
     const leftDoor = createGlassDoor(-1);
     const rightDoor = createGlassDoor(1);
     entranceGroup.add(leftDoor, rightDoor);
-
     scene.add(entranceGroup);
+
     disposables.push(
       facadePillarGeo,
       lintelGeo,
@@ -391,7 +384,7 @@ export default function HeroBoutique3D({ items = [] }) {
     );
 
     // =========================================================================
-    // LISTE DES CRÉATIONS EXPOSÉES DANS LA GALERIE
+    // CHARGEMENT DES VISUELS DES TENUES EXPOSÉES
     // =========================================================================
     const showcaseList = [];
     const seenImgs = new Set();
@@ -424,30 +417,22 @@ export default function HeroBoutique3D({ items = [] }) {
     });
 
     // =========================================================================
-    // GALERIE HAUTE COUTURE EN BOUCLE INFINIE (NICHES, PORTANTS & VITRINES)
+    // 2. GALERIE DES VITRINES EN QUINCONCE (z = 5 à z = -11)
     // =========================================================================
-    const SEGMENT_SPACING = 7.4;
-    const NUM_SEGMENTS = 9;
-    const CORRIDOR_LENGTH = SEGMENT_SPACING * NUM_SEGMENTS;
-    const GALLERY_START_Z = -1.5;
-
-    const archPillarGeo = new THREE.BoxGeometry(0.16, 5.6, 0.24);
+    const alcoveBackGeo = new THREE.BoxGeometry(2.85, 4.05, 0.08);
+    const alcoveLightGeo = new THREE.BoxGeometry(2.5, 0.03, 0.06);
+    const brassRailGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.5, 12);
+    const brassStemGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.62, 8);
+    const outerFrameGeo = new THREE.BoxGeometry(2.34, 3.02, 0.06);
+    const passePartoutGeo = new THREE.PlaneGeometry(2.22, 2.90);
+    const artworkGeo = new THREE.PlaneGeometry(2.0, 2.66);
+    const plinthGeo = new THREE.BoxGeometry(2.7, 0.14, 0.62);
+    const plaqueGeo = new THREE.PlaneGeometry(1.42, 0.35);
+    const archPillarGeo = new THREE.BoxGeometry(0.16, 5.8, 0.24);
     const archBeamGeo = new THREE.BoxGeometry(12.2, 0.16, 0.24);
     const ceilingStripGeo = new THREE.BoxGeometry(4.4, 0.025, 0.05);
-    const alcoveBackGeo = new THREE.BoxGeometry(2.9, 4.1, 0.08);
-    const alcoveLightGeo = new THREE.BoxGeometry(2.55, 0.03, 0.06);
-    const brassRailGeo = new THREE.CylinderGeometry(0.016, 0.016, 2.55, 12);
-    const brassStemGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.62, 8);
-    const outerFrameGeo = new THREE.BoxGeometry(2.38, 3.06, 0.06);
-    const passePartoutGeo = new THREE.PlaneGeometry(2.26, 2.94);
-    const artworkGeo = new THREE.PlaneGeometry(2.04, 2.70);
-    const plinthGeo = new THREE.BoxGeometry(2.75, 0.14, 0.65);
-    const plaqueGeo = new THREE.PlaneGeometry(1.45, 0.36);
 
     disposables.push(
-      archPillarGeo,
-      archBeamGeo,
-      ceilingStripGeo,
       alcoveBackGeo,
       alcoveLightGeo,
       brassRailGeo,
@@ -456,133 +441,306 @@ export default function HeroBoutique3D({ items = [] }) {
       passePartoutGeo,
       artworkGeo,
       plinthGeo,
-      plaqueGeo
+      plaqueGeo,
+      archPillarGeo,
+      archBeamGeo,
+      ceilingStripGeo
     );
 
-    const createCoutureShowcase = (side, itemData) => {
+    const floatingPanels = [];
+
+    const createCoutureShowcase = (itemData, includeAlcove = true) => {
       const group = new THREE.Group();
 
-      // Alcôve murale sombre rétro-éclairée
-      const backWall = new THREE.Mesh(alcoveBackGeo, obsidianStoneMat);
-      backWall.position.set(0, 2.25, -0.22);
-      group.add(backWall);
+      if (includeAlcove) {
+        const backWall = new THREE.Mesh(alcoveBackGeo, obsidianStoneMat);
+        backWall.position.set(0, 2.22, -0.22);
+        group.add(backWall);
 
-      // Bandeau lumineux chaud encastré en haut de l'alcôve
-      const topGlow = new THREE.Mesh(alcoveLightGeo, warmLightMat);
-      topGlow.position.set(0, 4.18, -0.05);
-      group.add(topGlow);
+        const topGlow = new THREE.Mesh(alcoveLightGeo, warmLightMat);
+        topGlow.position.set(0, 4.15, -0.05);
+        group.add(topGlow);
 
-      // Tringle fine en laiton champagne + tiges de suspension
-      const rail = new THREE.Mesh(brassRailGeo, champagneBrassMat);
-      rail.rotation.z = Math.PI / 2;
-      rail.position.set(0, 3.85, 0.04);
-      group.add(rail);
+        const rail = new THREE.Mesh(brassRailGeo, champagneBrassMat);
+        rail.rotation.z = Math.PI / 2;
+        rail.position.set(0, 3.82, 0.04);
+        group.add(rail);
 
-      [-1.08, 1.08].forEach((sx) => {
-        const stem = new THREE.Mesh(brassStemGeo, champagneBrassMat);
-        stem.position.set(sx, 4.02, 0.04);
-        group.add(stem);
-      });
+        [-1.06, 1.06].forEach((sx) => {
+          const stem = new THREE.Mesh(brassStemGeo, champagneBrassMat);
+          stem.position.set(sx, 3.98, 0.04);
+          group.add(stem);
+        });
 
-      // Cadre musée noir métallisé + passe-partout ivoire + tenue HD
+        const plinth = new THREE.Mesh(plinthGeo, obsidianStoneMat);
+        plinth.position.set(0, 0.07, 0.02);
+        group.add(plinth);
+      }
+
+      const panelGroup = new THREE.Group();
       const frame = new THREE.Mesh(outerFrameGeo, darkMetalMat);
-      frame.position.set(0, 2.22, 0.02);
-      group.add(frame);
+      frame.position.set(0, 2.2, 0.02);
+      panelGroup.add(frame);
 
       const matBoard = new THREE.Mesh(passePartoutGeo, matPassePartout);
-      matBoard.position.set(0, 2.22, 0.052);
-      group.add(matBoard);
+      matBoard.position.set(0, 2.2, 0.052);
+      panelGroup.add(matBoard);
 
       const artMat = new THREE.MeshStandardMaterial({
         map: itemData.tex,
-        roughness: 0.42,
-        metalness: 0.05
+        roughness: 0.4,
+        metalness: 0.06
       });
       disposables.push(artMat);
 
-      const artMesh = new THREE.Mesh(artworkGeo, artMat);
-      artMesh.position.set(0, 2.22, 0.056);
-      group.add(artMesh);
+      const artFront = new THREE.Mesh(artworkGeo, artMat);
+      artFront.position.set(0, 2.2, 0.056);
+      panelGroup.add(artFront);
 
-      // Socle architectural en pierre noire + filet laiton
-      const plinth = new THREE.Mesh(plinthGeo, obsidianStoneMat);
-      plinth.position.set(0, 0.07, 0.02);
-      group.add(plinth);
+      if (!includeAlcove) {
+        const matBoardBack = new THREE.Mesh(passePartoutGeo, matPassePartout);
+        matBoardBack.position.set(0, 2.2, -0.012);
+        matBoardBack.rotation.y = Math.PI;
+        panelGroup.add(matBoardBack);
 
-      // Cartel de pièce (Numéro + Nom de la création + Sur-Mesure)
+        const artBack = new THREE.Mesh(artworkGeo, artMat);
+        artBack.position.set(0, 2.2, -0.016);
+        artBack.rotation.y = Math.PI;
+        panelGroup.add(artBack);
+      }
+
+      group.add(panelGroup);
+      floatingPanels.push({ mesh: panelGroup, phase: Math.random() * Math.PI * 2 });
+
       const plaqueMat = new THREE.MeshBasicMaterial({ map: itemData.plaqueTex });
       disposables.push(plaqueMat);
       const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
-      plaque.position.set(0, 0.42, 0.14);
+      plaque.position.set(0, 0.42, 0.16);
       plaque.rotation.x = -0.22;
       group.add(plaque);
-
-      const xOffset = isMobile ? 3.2 : 4.35;
-      group.position.set(side * xOffset, 0, 0);
-      group.rotation.y = -side * 0.46;
 
       return group;
     };
 
-    const segments = [];
-    for (let i = 0; i < NUM_SEGMENTS; i++) {
-      const seg = new THREE.Group();
-      seg.position.z = GALLERY_START_Z - i * SEGMENT_SPACING;
+    // Portiques de l'allée
+    [4.5, -2.5, -9.5].forEach((zPos) => {
+      const arch = new THREE.Group();
+      arch.position.set(0, 0, zPos);
 
-      // Portique minimaliste noir & laiton
-      const pLeft = new THREE.Mesh(archPillarGeo, obsidianStoneMat);
-      pLeft.position.set(-6.0, 2.8, 0);
-      seg.add(pLeft);
-
-      const pRight = new THREE.Mesh(archPillarGeo, obsidianStoneMat);
-      pRight.position.set(6.0, 2.8, 0);
-      seg.add(pRight);
-
+      const pL = new THREE.Mesh(archPillarGeo, obsidianStoneMat);
+      pL.position.set(-6.0, 2.9, 0);
+      const pR = new THREE.Mesh(archPillarGeo, obsidianStoneMat);
+      pR.position.set(6.0, 2.9, 0);
       const beam = new THREE.Mesh(archBeamGeo, obsidianStoneMat);
-      beam.position.set(0, 5.6, 0);
-      seg.add(beam);
+      beam.position.set(0, 5.8, 0);
+      const strip = new THREE.Mesh(ceilingStripGeo, warmLightMat);
+      strip.position.set(0, 5.7, 0);
 
-      const lightBar = new THREE.Mesh(ceilingStripGeo, warmLightMat);
-      lightBar.position.set(0, 5.5, 0);
-      seg.add(lightBar);
+      arch.add(pL, pR, beam, strip);
+      scene.add(arch);
+    });
 
-      // Deux vitrines de créations exposées en quinconce
-      const leftItem = loadedShowcases[(i * 2) % loadedShowcases.length];
-      const rightItem = loadedShowcases[(i * 2 + 1) % loadedShowcases.length];
+    // 6 grandes vitrines en quinconce le long de la galerie
+    const galleryPositions = [
+      { x: -4.25, z: 4.5, rotY: 0.48 },
+      { x: 4.25, z: 1.0, rotY: -0.48 },
+      { x: -4.25, z: -2.8, rotY: 0.48 },
+      { x: 4.25, z: -6.2, rotY: -0.48 },
+      { x: -4.25, z: -9.8, rotY: 0.48 },
+      { x: 4.25, z: -12.6, rotY: -0.48 }
+    ];
 
-      const leftDisplay = createCoutureShowcase(-1, leftItem);
-      leftDisplay.position.z = -1.2;
-      seg.add(leftDisplay);
+    galleryPositions.forEach((pos, idx) => {
+      const item = loadedShowcases[idx % loadedShowcases.length];
+      const display = createCoutureShowcase(item, true);
+      display.position.set(pos.x, 0, pos.z);
+      display.rotation.y = pos.rotY;
+      scene.add(display);
+    });
 
-      const rightDisplay = createCoutureShowcase(1, rightItem);
-      rightDisplay.position.z = -4.6;
-      seg.add(rightDisplay);
+    // =========================================================================
+    // 3. LA ROTONDE CENTRALE & PODIUM ROTATIF 360° HAUTE COUTURE (z = -23)
+    // =========================================================================
+    const ROTUNDA_Z = -23;
+    const rotundaGroup = new THREE.Group();
+    rotundaGroup.position.set(0, 0, ROTUNDA_Z);
 
-      scene.add(seg);
-      segments.push(seg);
+    // Podium circulaire à 2 niveaux en pierre noire + cerclage laiton
+    const baseStepGeo = new THREE.CylinderGeometry(5.6, 5.9, 0.22, 64);
+    const baseStep = new THREE.Mesh(baseStepGeo, obsidianStoneMat);
+    baseStep.position.y = 0.11;
+    rotundaGroup.add(baseStep);
+
+    const upperStepGeo = new THREE.CylinderGeometry(4.2, 4.4, 0.24, 64);
+    const upperStep = new THREE.Mesh(upperStepGeo, obsidianStoneMat);
+    upperStep.position.y = 0.34;
+    rotundaGroup.add(upperStep);
+
+    const ringFloorOuterGeo = new THREE.TorusGeometry(5.62, 0.032, 16, 96);
+    const ringFloorOuter = new THREE.Mesh(ringFloorOuterGeo, champagneBrassMat);
+    ringFloorOuter.rotation.x = Math.PI / 2;
+    ringFloorOuter.position.y = 0.22;
+    rotundaGroup.add(ringFloorOuter);
+
+    const ringFloorInnerGeo = new THREE.TorusGeometry(4.22, 0.028, 16, 96);
+    const ringFloorInner = new THREE.Mesh(ringFloorInnerGeo, warmLightMat);
+    ringFloorInner.rotation.x = Math.PI / 2;
+    ringFloorInner.position.y = 0.46;
+    rotundaGroup.add(ringFloorInner);
+
+    // Lustre sculptural suspendu (3 anneaux dorés/lumineux en rotation lente)
+    const chandelierGroup = new THREE.Group();
+    chandelierGroup.position.y = 5.4;
+
+    const halo1Geo = new THREE.TorusGeometry(4.4, 0.035, 16, 96);
+    const halo1 = new THREE.Mesh(halo1Geo, champagneBrassMat);
+    halo1.rotation.x = Math.PI / 2;
+    chandelierGroup.add(halo1);
+
+    const halo2Geo = new THREE.TorusGeometry(3.1, 0.025, 16, 80);
+    const halo2 = new THREE.Mesh(halo2Geo, warmLightMat);
+    halo2.rotation.x = Math.PI / 2 + 0.14;
+    halo2.position.y = -0.45;
+    chandelierGroup.add(halo2);
+
+    const halo3Geo = new THREE.TorusGeometry(1.9, 0.022, 16, 64);
+    const halo3 = new THREE.Mesh(halo3Geo, champagneBrassMat);
+    halo3.rotation.x = Math.PI / 2 - 0.18;
+    halo3.position.y = -0.85;
+    chandelierGroup.add(halo3);
+
+    rotundaGroup.add(chandelierGroup);
+
+    // Faisceau lumineux volumétrique doux descendant sur le podium
+    const beamConeGeo = new THREE.ConeGeometry(4.8, 7.2, 48, 1, true);
+    const beamCone = new THREE.Mesh(beamConeGeo, beamMat);
+    beamCone.position.y = 3.8;
+    rotundaGroup.add(beamCone);
+
+    // Carrousel rotatif de 4 pièces maîtresses sur le podium central
+    const carouselGroup = new THREE.Group();
+    carouselGroup.position.y = 0.46;
+    const CAROUSEL_COUNT = 4;
+    const CAROUSEL_RADIUS = 2.75;
+
+    for (let c = 0; c < CAROUSEL_COUNT; c++) {
+      const angle = (c / CAROUSEL_COUNT) * Math.PI * 2;
+      const item = loadedShowcases[(c + 6) % loadedShowcases.length];
+      const pedestalPiece = createCoutureShowcase(item, false);
+      pedestalPiece.position.set(
+        Math.sin(angle) * CAROUSEL_RADIUS,
+        0,
+        Math.cos(angle) * CAROUSEL_RADIUS
+      );
+      pedestalPiece.rotation.y = angle;
+      carouselGroup.add(pedestalPiece);
+    }
+    rotundaGroup.add(carouselGroup);
+
+    // Colonnes architecturales périphériques de la rotonde
+    const rotundaColGeo = new THREE.CylinderGeometry(0.14, 0.14, 7.2, 16);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+      // Laisser l'ouverture côté galerie dégagée
+      if (Math.cos(a) > 0.72) continue;
+      const col = new THREE.Mesh(rotundaColGeo, obsidianStoneMat);
+      col.position.set(Math.sin(a) * 10.5, 3.6, Math.cos(a) * 10.5);
+      rotundaGroup.add(col);
     }
 
-    // Fines poussières dorées dans la lumière du showroom
-    const particleCount = isMobile ? 55 : 110;
+    scene.add(rotundaGroup);
+    disposables.push(
+      baseStepGeo,
+      upperStepGeo,
+      ringFloorOuterGeo,
+      ringFloorInnerGeo,
+      halo1Geo,
+      halo2Geo,
+      halo3Geo,
+      beamConeGeo,
+      rotundaColGeo
+    );
+
+    // Particules dorées flottantes dans toute la maison
+    const particleCount = isMobile ? 65 : 130;
     const particlePositions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
-      particlePositions[i * 3] = (Math.random() - 0.5) * 13;
-      particlePositions[i * 3 + 1] = Math.random() * 5.2 + 0.4;
-      particlePositions[i * 3 + 2] = 6 - Math.random() * CORRIDOR_LENGTH;
+      particlePositions[i * 3] = (Math.random() - 0.5) * 22;
+      particlePositions[i * 3 + 1] = Math.random() * 6.0 + 0.4;
+      particlePositions[i * 3 + 2] = 16 - Math.random() * 52;
     }
     const particleGeo = new THREE.BufferGeometry();
     particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
     const particleMat = new THREE.PointsMaterial({
       color: 0xe6d6b8,
-      size: 0.028,
+      size: 0.032,
       transparent: true,
-      opacity: 0.34
+      opacity: 0.36
     });
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
     disposables.push(particleGeo, particleMat);
 
-    // Contrôle curseur (regard fluide + accélération de la visite)
+    // =========================================================================
+    // CHORÉGRAPHIE DE CAMÉRA MULTI-ACTES (COURBES 3D FLUIDES & VARIÉES)
+    // =========================================================================
+    const cameraPath = new THREE.CatmullRomCurve3(
+      [
+        // Acte 1 : Face à la façade monumentale ALLFASHION -> passage des portes vitrées
+        new THREE.Vector3(0.0, 2.05, 19.8),
+        new THREE.Vector3(0.0, 1.95, 14.2),
+        new THREE.Vector3(0.0, 1.85, 8.6),
+        // Acte 2 : Slalom élégant dans la galerie (approches gauche puis droite)
+        new THREE.Vector3(-1.35, 1.85, 4.2),
+        new THREE.Vector3(1.35, 1.95, 0.2),
+        new THREE.Vector3(-1.45, 1.88, -4.0),
+        new THREE.Vector3(1.25, 1.95, -8.5),
+        // Acte 3 : Orbite 360° majestueuse autour du Podium Rotatif Haute Couture
+        new THREE.Vector3(4.8, 2.15, -14.8),
+        new THREE.Vector3(8.2, 2.35, -21.5),
+        new THREE.Vector3(5.8, 2.85, -29.8),
+        new THREE.Vector3(-1.8, 3.2, -31.8),
+        new THREE.Vector3(-7.9, 2.55, -25.5),
+        new THREE.Vector3(-6.2, 2.3, -17.2),
+        // Acte 4 : Élévation panoramique et retour cinématographique vers la façade
+        new THREE.Vector3(-2.6, 3.85, -9.5),
+        new THREE.Vector3(1.6, 3.45, 2.5),
+        new THREE.Vector3(0.5, 2.55, 15.2)
+      ],
+      true,
+      'catmullrom',
+      0.5
+    );
+
+    const lookAtPath = new THREE.CatmullRomCurve3(
+      [
+        // Acte 1 : Regard sur l'enseigne lumineuse ALLFASHION puis l'allée
+        new THREE.Vector3(0.0, 4.2, 11.0),
+        new THREE.Vector3(0.0, 3.4, 9.0),
+        new THREE.Vector3(0.0, 2.1, -6.0),
+        // Acte 2 : Regard tourné vers chaque vitrine tour à tour
+        new THREE.Vector3(-3.8, 2.1, 3.5),
+        new THREE.Vector3(3.8, 2.1, -0.5),
+        new THREE.Vector3(-3.8, 2.1, -4.8),
+        new THREE.Vector3(3.6, 2.1, -10.5),
+        // Acte 3 : Regard verrouillé sur le Podium Rotatif Central
+        new THREE.Vector3(0.0, 2.2, ROTUNDA_Z),
+        new THREE.Vector3(0.0, 2.3, ROTUNDA_Z),
+        new THREE.Vector3(0.0, 2.4, ROTUNDA_Z),
+        new THREE.Vector3(0.0, 2.3, ROTUNDA_Z),
+        new THREE.Vector3(0.0, 2.2, ROTUNDA_Z),
+        new THREE.Vector3(0.0, 2.1, ROTUNDA_Z),
+        // Acte 4 : Panorama de toute la galerie puis retour sur l'entrée
+        new THREE.Vector3(0.0, 2.2, -18.0),
+        new THREE.Vector3(0.0, 2.6, -6.0),
+        new THREE.Vector3(0.0, 4.0, 11.0)
+      ],
+      true,
+      'catmullrom',
+      0.5
+    );
+
+    // Contrôle interactif du curseur
     const targetMouse = { x: 0, y: 0 };
     const currentMouse = { x: 0, y: 0 };
     let lastPointer = { x: null, y: null };
@@ -599,7 +757,7 @@ export default function HeroBoutique3D({ items = [] }) {
 
       if (lastPointer.x !== null && lastPointer.y !== null) {
         const velocity = Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y);
-        cursorBoost = Math.min(10.5, cursorBoost + velocity * 0.075);
+        cursorBoost = Math.min(0.13, cursorBoost + velocity * 0.00055);
       }
       lastPointer.x = e.clientX;
       lastPointer.y = e.clientY;
@@ -627,83 +785,92 @@ export default function HeroBoutique3D({ items = [] }) {
 
     const clock = new THREE.Clock();
     let frameId;
-    let currentSpeed = 1.65;
-    let entranceProgress = 0; // 0 -> 1 : arrivée face à ALLFASHION puis entrée par les portes
+    let progress = 0.0;
+    let lastReportedChapter = 0;
+
+    const camPos = new THREE.Vector3();
+    const lookPos = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
+    const forwardVec = new THREE.Vector3();
+    const upAxis = new THREE.Vector3(0, 1, 0);
 
     const animate = () => {
       frameId = window.requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      currentMouse.x += (targetMouse.x - currentMouse.x) * 0.05;
-      currentMouse.y += (targetMouse.y - currentMouse.y) * 0.05;
+      currentMouse.x += (targetMouse.x - currentMouse.x) * 0.055;
+      currentMouse.y += (targetMouse.y - currentMouse.y) * 0.055;
 
-      cursorBoost *= Math.pow(0.09, delta);
-      const baseSpeed = 1.65;
-      const targetSpeed = baseSpeed + cursorBoost;
-      currentSpeed += (targetSpeed - currentSpeed) * 0.07;
-
-      // Phase 1 : Approche majestueuse de la façade ALLFASHION & ouverture des portes vitrées
-      if (entranceProgress < 1) {
-        const stepSpeed = 0.23 + cursorBoost * 0.04;
-        entranceProgress = Math.min(1, entranceProgress + delta * stepSpeed);
-
-        // Easing doux cubique
-        const eased = 1 - Math.pow(1 - entranceProgress, 3);
-
-        // La caméra avance de z=12.5 (devant l'enseigne) jusqu'à z=4.2 (à l'intérieur de la boutique)
-        camera.position.z = 12.5 - eased * 8.3;
-
-        // Ouverture coulissante fluide des deux portes vitrées
-        const doorOpen = THREE.MathUtils.smoothstep(entranceProgress, 0.16, 0.72);
-        leftDoor.position.x = -doorWidth / 2 - doorOpen * 2.35;
-        rightDoor.position.x = doorWidth / 2 + doorOpen * 2.35;
+      // Saut fluide vers un chapitre si l'utilisateur clique sur un onglet en bas
+      if (jumpTargetRef.current !== null) {
+        let diff = jumpTargetRef.current - progress;
+        if (diff > 0.5) diff -= 1;
+        if (diff < -0.5) diff += 1;
+        progress = (progress + diff * Math.min(1, delta * 3.8) + 1) % 1;
+        if (Math.abs(diff) < 0.004) {
+          progress = jumpTargetRef.current;
+          jumpTargetRef.current = null;
+        }
       } else {
-        // Une fois entré dans la boutique, la façade recule naturellement derrière nous
-        if (entranceGroup.position.z < 18) {
-          entranceGroup.position.z += currentSpeed * delta;
-        }
-
-        // Défilement infini et fluide des vitrines haute couture
-        const moveZ = currentSpeed * delta;
-        for (let i = 0; i < segments.length; i++) {
-          const seg = segments[i];
-          seg.position.z += moveZ;
-          if (seg.position.z > 6.5) {
-            seg.position.z -= CORRIDOR_LENGTH;
-          }
-        }
-
-        // Mouvement discret de la texture de marbre au sol pour renforcer l'impression de marche
-        marbleTex.offset.y -= moveZ * 0.095;
-
-        // Particules d'atelier
-        const posAttr = particleGeo.attributes.position;
-        for (let i = 0; i < particleCount; i++) {
-          let pz = posAttr.getZ(i) + moveZ * 0.85;
-          if (pz > 8) pz -= CORRIDOR_LENGTH;
-          posAttr.setZ(i, pz);
-        }
-        posAttr.needsUpdate = true;
+        cursorBoost *= Math.pow(0.08, delta);
+        const baseProgressSpeed = 0.022; // ~45s pour le tour complet des 4 actes
+        progress = (progress + (baseProgressSpeed + cursorBoost) * delta) % 1;
       }
 
-      // Légère respiration de marche + regard interactif
-      const walkBob = Math.sin(elapsed * (1.7 + currentSpeed * 0.3)) * 0.03;
-      camera.position.x = currentMouse.x * 1.1;
-      camera.position.y = 1.85 + currentMouse.y * 0.3 + walkBob;
+      // Mise à jour discrète de l'indicateur d'acte actif
+      const currentChapter =
+        progress < 0.22 ? 0 : progress < 0.52 ? 1 : progress < 0.82 ? 2 : 3;
+      if (currentChapter !== lastReportedChapter) {
+        lastReportedChapter = currentChapter;
+        setActiveChapter(currentChapter);
+      }
 
-      // Ouverture subtile du FOV quand on accélère avec le curseur
-      const desiredFov = baseFov + Math.min(6.5, (currentSpeed - baseSpeed) * 0.75);
+      // Position & cible sur les splines cinématographiques
+      cameraPath.getPointAt(progress, camPos);
+      lookAtPath.getPointAt(progress, lookPos);
+
+      // Parallaxe interactive du curseur dans le repère de la caméra
+      forwardVec.subVectors(lookPos, camPos).normalize();
+      rightVec.crossVectors(forwardVec, upAxis).normalize();
+
+      camPos.addScaledVector(rightVec, currentMouse.x * 0.95);
+      camPos.y += currentMouse.y * 0.35 + Math.sin(elapsed * 1.6) * 0.03;
+
+      lookPos.addScaledVector(rightVec, currentMouse.x * 1.9);
+      lookPos.y += currentMouse.y * 0.65;
+
+      camera.position.copy(camPos);
+      camera.lookAt(lookPos);
+
+      // Projecteur qui suit la caméra pour éclairer les pièces approchées
+      followerSpot.position.set(camPos.x, camPos.y + 1.4, camPos.z);
+
+      // Ouverture automatique des portes vitrées quand la caméra approche de la façade (z ≈ 11)
+      const distToDoor = Math.abs(camPos.z - 11);
+      const doorOpen = THREE.MathUtils.clamp(1 - (distToDoor - 1.5) / 6.5, 0, 1);
+      const easedDoor = doorOpen * doorOpen * (3 - 2 * doorOpen);
+      leftDoor.position.x = -doorWidth / 2 - easedDoor * 2.45;
+      rightDoor.position.x = doorWidth / 2 + easedDoor * 2.45;
+
+      // Animations vivantes du showroom : carrousel 360°, lustre doré, flottement des cadres
+      carouselGroup.rotation.y = elapsed * 0.24 + currentMouse.x * 0.2;
+      halo1.rotation.z = elapsed * 0.18;
+      halo2.rotation.z = -elapsed * 0.26;
+      halo3.rotation.z = elapsed * 0.34;
+      beamCone.rotation.y = elapsed * 0.12;
+
+      for (let i = 0; i < floatingPanels.length; i++) {
+        const fp = floatingPanels[i];
+        fp.mesh.position.y = Math.sin(elapsed * 1.2 + fp.phase) * 0.045;
+      }
+
+      // Légère ouverture du champ de vision lors des accélérations au curseur
+      const desiredFov = baseFov + Math.min(7, cursorBoost * 65);
       if (Math.abs(camera.fov - desiredFov) > 0.05) {
         camera.fov += (desiredFov - camera.fov) * 0.07;
         camera.updateProjectionMatrix();
       }
-
-      // Au tout début, le regard est légèrement levé vers l'enseigne ALLFASHION, puis plonge dans le showroom
-      const lookY = entranceProgress < 0.65
-        ? 3.1 - entranceProgress * 1.6 + currentMouse.y * 0.4
-        : 1.9 + currentMouse.y * 0.45;
-      camera.lookAt(currentMouse.x * 2.1, lookY, -16);
 
       renderer.render(scene, camera);
     };
@@ -724,18 +891,72 @@ export default function HeroBoutique3D({ items = [] }) {
     };
   }, [itemsKey]);
 
+  const handleSelectChapter = (chapter) => {
+    jumpTargetRef.current = chapter.progress;
+    setActiveChapter(chapter.id);
+  };
+
   return (
-    <div
-      ref={containerRef}
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        backgroundColor: '#060608',
-        zIndex: 1
-      }}
-    />
+    <>
+      <div
+        ref={containerRef}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          backgroundColor: '#060608',
+          zIndex: 1
+        }}
+      />
+
+      {/* Barre de chapitres interactive en bas du Hero pour changer de point de vue */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '1.35rem',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.35rem',
+          padding: '0.35rem 0.5rem',
+          backgroundColor: 'rgba(8, 8, 10, 0.58)',
+          border: '1px solid rgba(212, 193, 156, 0.28)',
+          backdropFilter: 'blur(8px)',
+          zIndex: 15,
+          maxWidth: '94vw',
+          overflowX: 'auto'
+        }}
+      >
+        {CHAPTERS.map((chap) => {
+          const isActive = activeChapter === chap.id;
+          return (
+            <button
+              key={chap.id}
+              type="button"
+              onClick={() => handleSelectChapter(chap)}
+              style={{
+                background: isActive ? 'rgba(212, 193, 156, 0.16)' : 'transparent',
+                border: 'none',
+                borderBottom: isActive ? '1px solid #D4C19C' : '1px solid transparent',
+                color: isActive ? '#FFFFFF' : 'rgba(255, 255, 255, 0.55)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '0.64rem',
+                letterSpacing: '0.16em',
+                padding: '0.38rem 0.72rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.25s ease'
+              }}
+            >
+              <span style={{ color: '#D4C19C', marginRight: '0.35rem' }}>{chap.code}</span>
+              {chap.label}
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }
