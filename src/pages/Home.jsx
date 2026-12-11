@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Scissors, Sparkles, ShieldCheck, Clock, Star, MessageCircle } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
+import HeroSilk3D from '../components/HeroSilk3D';
 import { CATEGORIES, TESTIMONIALS, STYLIST_WHATSAPP_NUMBER } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
@@ -42,7 +43,7 @@ export default function Home() {
     <div style={{ backgroundColor: '#FFFFFF', color: '#000000', overflowX: 'hidden' }}>
 
       {/* =========================================================================
-          1. HERO HEADER FULL-SCREEN AVEC IMAGE EN BG + LÉGER FLOU NOIR + AOS
+          1. HERO HEADER FULL-SCREEN AVEC DRAPÉ SOIE NOIRE 3D INTERACTIF (THREE.JS)
           ========================================================================= */}
       <section style={{
         position: 'relative',
@@ -52,25 +53,18 @@ export default function Home() {
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
+        backgroundColor: '#060606',
         color: '#FFFFFF'
       }}>
-        {/* IMAGE BACKGROUND : TABLE DE COUPE ATELIER HAUTE COUTURE (CISEAUX MAT, CRAIE, PATRONAGE, MÈTRE & TISSUS NOBLES) SANS PERSONNE */}
-        <div style={{
-          position: 'absolute',
-          inset: '-20px',
-          backgroundImage: `url('/images/hero-tailor-tools.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center 45%',
-          filter: 'blur(0.8px) brightness(0.72)',
-          transform: 'scale(1.03)',
-          zIndex: 1
-        }} />
+        {/* SCÈNE 3D WEBGL : DRAPÉ DE SOIE NOIRE HAUTE COUTURE RÉACTIF AU CURSEUR */}
+        <HeroSilk3D />
 
-        {/* OVERLAY VOILE NOIR SUBTIL POUR CONTRASTE PARFAIT DU TEXTE */}
+        {/* OVERLAY DÉGRADÉ SUBTIL POUR CONTRASTE PARFAIT DU TEXTE */}
         <div style={{
           position: 'absolute',
           inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.40)',
+          background: 'radial-gradient(circle at center, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.45) 100%)',
+          pointerEvents: 'none',
           zIndex: 2
         }} />
 
