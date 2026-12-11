@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Scissors, Sparkles, ShieldCheck, Clock, Star, MessageCircle } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import HeroSilk3D from '../components/HeroSilk3D';
+import HeroBoutique3D from '../components/HeroBoutique3D';
 import { CATEGORIES, TESTIMONIALS, STYLIST_WHATSAPP_NUMBER } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
@@ -43,7 +43,7 @@ export default function Home() {
     <div style={{ backgroundColor: '#FFFFFF', color: '#000000', overflowX: 'hidden' }}>
 
       {/* =========================================================================
-          1. HERO HEADER FULL-SCREEN AVEC DRAPÉ SOIE NOIRE 3D INTERACTIF (THREE.JS)
+          1. HERO HEADER FULL-SCREEN : VISITE 3D IMMERSIVE DE LA BOUTIQUE (THREE.JS)
           ========================================================================= */}
       <section style={{
         position: 'relative',
@@ -53,17 +53,17 @@ export default function Home() {
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        backgroundColor: '#060606',
+        backgroundColor: '#050505',
         color: '#FFFFFF'
       }}>
-        {/* SCÈNE 3D WEBGL : DRAPÉ DE SOIE NOIRE HAUTE COUTURE RÉACTIF AU CURSEUR */}
-        <HeroSilk3D />
+        {/* SHOWROOM 3D INTERACTIF : ON ENTRE DANS LA BOUTIQUE ET ON PARCOURT LES TENUES EXPOSÉES */}
+        <HeroBoutique3D items={displayRealisations} />
 
-        {/* OVERLAY DÉGRADÉ SUBTIL POUR CONTRASTE PARFAIT DU TEXTE */}
+        {/* OVERLAY RADIAL SUBTIL POUR GARANTIR LA LISIBILITÉ DU TEXTE AU CENTRE */}
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(circle at center, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.45) 100%)',
+          background: 'radial-gradient(ellipse at center, rgba(5, 5, 5, 0.62) 0%, rgba(5, 5, 5, 0.28) 55%, rgba(5, 5, 5, 0.58) 100%)',
           pointerEvents: 'none',
           zIndex: 2
         }} />
@@ -166,20 +166,22 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Indicateur SCROLL */}
+        {/* Indicateur interactif Showroom 3D */}
         <div style={{
           position: 'absolute',
           bottom: '1.6rem',
           left: '50%',
           transform: 'translateX(-50%)',
           fontFamily: 'var(--font-mono)',
-          fontSize: '0.68rem',
-          letterSpacing: '0.25em',
+          fontSize: '0.66rem',
+          letterSpacing: '0.24em',
           textTransform: 'uppercase',
-          color: '#CCCCCC',
+          color: 'rgba(255, 255, 255, 0.72)',
+          whiteSpace: 'nowrap',
+          pointerEvents: 'none',
           zIndex: 10
         }}>
-
+          BOUGEZ LE CURSEUR POUR PARCOURIR LA BOUTIQUE
         </div>
       </section>
 
