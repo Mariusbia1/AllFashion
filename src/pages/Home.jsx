@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Scissors, Sparkles, ShieldCheck, Clock, Star, MessageCircle } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Scissors, Sparkles, ShieldCheck, Clock, Star, MessageCircle } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import HeroSilk3D from '../components/HeroSilk3D';
-import HeroShowcase3D from '../components/HeroShowcase3D';
+import HeroCouture3D from '../components/HeroCouture3D';
 import { CATEGORIES, TESTIMONIALS, STYLIST_WHATSAPP_NUMBER } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
@@ -39,112 +38,138 @@ export default function Home() {
   // 4 catégories sur une ligne
   const mainCategories = (categories && categories.length > 1 ? categories.slice(1, 5) : CATEGORIES.slice(1, 5));
   const displayRealisations = realisations && realisations.length > 0 ? realisations : REALISATIONS;
+  const [activeHeroPiece, setActiveHeroPiece] = useState({
+    index: 0,
+    total: 8,
+    item: REALISATIONS[0]
+  });
+
+  const stepHeroGallery = (dir) => {
+    window.dispatchEvent(new CustomEvent('hero-couture-step', { detail: dir }));
+  };
 
   return (
     <div style={{ backgroundColor: '#FFFFFF', color: '#000000', overflowX: 'hidden' }}>
 
       {/* =========================================================================
-          1. HERO ÉDITORIAL HAUTE COUTURE : TEXTE À GAUCHE + VITRINE 3D À DROITE
+          1. HERO 3D PLEIN ÉCRAN : GALERIE DE SOIE COURBE INTERACTIVE (WEBGL)
           ========================================================================= */}
       <section style={{
         position: 'relative',
         minHeight: 'calc(100vh - 110px)',
         width: '100%',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
         overflow: 'hidden',
-        backgroundColor: '#060608',
+        backgroundColor: '#050507',
         color: '#FFFFFF'
       }}>
-        {/* FOND SOIE NOIRE 3D SUBTIL ET LENT */}
-        <HeroSilk3D />
+        {/* SCÈNE 3D PLEIN ÉCRAN : TOILES DE SOIE COURBES, FOCUS COULEUR/N&B, ZÉRO DÉFORMATION */}
+        <HeroCouture3D items={displayRealisations} onActiveChange={setActiveHeroPiece} />
 
-        {/* VOILE SUBTIL POUR CONTRASTE ET PROFONDEUR */}
+        {/* DÉGRADÉ VELOURS EN HAUT ET EN BAS : GARDE LES CRÉATIONS 100% VISIBLES ET LE TEXTE 100% LISIBLE */}
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(90deg, rgba(5, 5, 7, 0.82) 0%, rgba(5, 5, 7, 0.56) 50%, rgba(5, 5, 7, 0.36) 100%)',
+          background: 'linear-gradient(to bottom, rgba(5, 5, 7, 0.65) 0%, rgba(5, 5, 7, 0.04) 22%, rgba(5, 5, 7, 0.04) 56%, rgba(5, 5, 7, 0.78) 80%, rgba(5, 5, 7, 0.96) 100%)',
           pointerEvents: 'none',
           zIndex: 2
         }} />
 
-        {/* LAYOUT ÉDITORIAL 2 COLONNES : LISIBILITÉ PARFAITE + GALERIE 3D SANS DÉFORMATION */}
+        {/* BANDEAU HAUT DISCRET : SIGNATURE DE LA MAISON */}
         <div
           className="editorial-container"
           style={{
             position: 'relative',
             zIndex: 10,
             width: '100%',
-            paddingTop: 'clamp(3rem, 5vw, 4.5rem)',
-            paddingBottom: 'clamp(3rem, 5vw, 4.5rem)',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-            gap: 'clamp(2rem, 5vw, 4rem)',
-            alignItems: 'center'
+            paddingTop: '1.6rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.8rem',
+            pointerEvents: 'none'
           }}
         >
-          {/* COLONNE GAUCHE : IDENTITÉ MAISON ALLFASHION & APPELS À L'ACTION */}
-          <div style={{ textAlign: 'left', maxWidth: '600px' }}>
-            <span
-              data-aos="fade-down"
-              data-aos-delay="100"
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 'clamp(0.7rem, 1.1vw, 0.8rem)',
-                letterSpacing: '0.28em',
-                textTransform: 'uppercase',
-                color: '#D4C19C',
-                display: 'block',
-                marginBottom: '1.2rem',
-                fontWeight: 600
-              }}
-            >
-              ALLFASHION — MAISON DE COUTURE • COTONOU
-            </span>
+          <span
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.68rem',
+              letterSpacing: '0.28em',
+              textTransform: 'uppercase',
+              color: '#D4C19C',
+              fontWeight: 600
+            }}
+          >
+            ALLFASHION — MAISON DE COUTURE • COTONOU
+          </span>
+          <span
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.64rem',
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'rgba(255, 255, 255, 0.55)'
+            }}
+          >
+            GLISSEZ OU CLIQUEZ UNE CRÉATION
+          </span>
+        </div>
 
+        {/* BANDEAU ÉDITORIAL BAS : TITRE, BOUTONS & CARTEL DE LA TENUE VEDETTE EN DIRECT */}
+        <div
+          className="editorial-container"
+          style={{
+            position: 'relative',
+            zIndex: 10,
+            width: '100%',
+            paddingBottom: 'clamp(2rem, 4vw, 3rem)',
+            paddingTop: '2rem',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: '2rem',
+            pointerEvents: 'none'
+          }}
+        >
+          {/* TITRE & APPELS À L'ACTION */}
+          <div style={{ maxWidth: '640px', pointerEvents: 'auto' }}>
             <h1
-              data-aos="fade-up"
-              data-aos-delay="200"
               style={{
                 fontFamily: 'var(--font-serif)',
-                fontSize: 'clamp(2.3rem, 4.6vw, 4.4rem)',
-                lineHeight: 1.08,
+                fontSize: 'clamp(2.1rem, 4.4vw, 3.9rem)',
+                lineHeight: 1.06,
                 fontWeight: 400,
                 letterSpacing: '-0.02em',
-                marginBottom: '1.4rem',
+                marginBottom: '0.85rem',
                 color: '#FFFFFF'
               }}
             >
-              Votre Style, Sur-Mesure.<br />
-              Créé Rien Que Pour Vous.
+              Votre Style, Sur-Mesure.
             </h1>
 
             <p
-              data-aos="fade-up"
-              data-aos-delay="300"
               style={{
-                fontSize: 'clamp(0.98rem, 1.4vw, 1.12rem)',
-                color: '#D8D8D8',
-                lineHeight: 1.65,
-                marginBottom: '2.4rem',
-                maxWidth: '520px'
+                fontSize: 'clamp(0.92rem, 1.3vw, 1.05rem)',
+                color: '#D4D4D4',
+                lineHeight: 1.55,
+                marginBottom: '1.6rem',
+                maxWidth: '500px'
               }}
             >
-              Des vêtements élégants en prêt-à-porter ou sur-mesure. Le styliste se déplace directement chez vous ou à votre bureau à Cotonou pour vos mesures.
+              Prêt-à-porter et confection sur-mesure à Cotonou. Le styliste se déplace chez vous ou à votre bureau pour vos mesures.
             </p>
 
-            <div
-              data-aos="fade-up"
-              data-aos-delay="400"
-              style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', justifyContent: 'flex-start' }}
-            >
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem' }}>
               <Link
                 to="/boutique"
                 className="btn-stylist-inverse"
                 style={{
-                  padding: '1rem 2.2rem',
-                  fontSize: '0.78rem',
+                  padding: '0.92rem 2rem',
+                  fontSize: '0.76rem',
                   backgroundColor: '#FFFFFF',
                   color: '#000000',
                   border: '1px solid #FFFFFF'
@@ -158,12 +183,12 @@ export default function Home() {
                 to="/sur-mesure"
                 className="btn-stylist-outline"
                 style={{
-                  padding: '1rem 2.2rem',
-                  fontSize: '0.78rem',
+                  padding: '0.92rem 2rem',
+                  fontSize: '0.76rem',
                   color: '#FFFFFF',
-                  borderColor: 'rgba(255, 255, 255, 0.7)',
-                  backgroundColor: 'rgba(0, 0, 0, 0.28)',
-                  backdropFilter: 'blur(4px)'
+                  borderColor: 'rgba(255, 255, 255, 0.65)',
+                  backgroundColor: 'rgba(5, 5, 7, 0.45)',
+                  backdropFilter: 'blur(6px)'
                 }}
               >
                 <span>PRENDRE RENDEZ-VOUS</span>
@@ -171,9 +196,84 @@ export default function Home() {
             </div>
           </div>
 
-          {/* COLONNE DROITE : VITRINE 3D ROTATIVE LENTE DES CRÉATIONS (RATIO NATIF RESPECTÉ) */}
-          <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-            <HeroShowcase3D items={displayRealisations} />
+          {/* CARTEL DE LA CRÉATION ACTIVE + CONTRÔLES DE ROTATION */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '1.4rem',
+              padding: '0.95rem 1.25rem',
+              backgroundColor: 'rgba(8, 8, 12, 0.62)',
+              border: '1px solid rgba(212, 193, 156, 0.28)',
+              backdropFilter: 'blur(10px)',
+              pointerEvents: 'auto'
+            }}
+          >
+            <div style={{ textAlign: 'left', minWidth: '175px' }}>
+              <span
+                style={{
+                  display: 'block',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.62rem',
+                  letterSpacing: '0.2em',
+                  textTransform: 'uppercase',
+                  color: '#D4C19C',
+                  marginBottom: '0.25rem'
+                }}
+              >
+                {String(activeHeroPiece.index + 1).padStart(2, '0')} / {String(activeHeroPiece.total).padStart(2, '0')} — {activeHeroPiece.item?.tag || 'SUR-MESURE'}
+              </span>
+              <span
+                style={{
+                  display: 'block',
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '1.05rem',
+                  color: '#FFFFFF',
+                  fontWeight: 400
+                }}
+              >
+                {activeHeroPiece.item?.title || 'Création AllFashion'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.45rem' }}>
+              <button
+                type="button"
+                aria-label="Création précédente"
+                onClick={() => stepHeroGallery(-1)}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer'
+                }}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Création suivante"
+                onClick={() => stepHeroGallery(1)}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  color: '#FFFFFF',
+                  cursor: 'pointer'
+                }}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </section>
